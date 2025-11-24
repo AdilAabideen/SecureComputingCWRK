@@ -109,6 +109,7 @@ public class AppServlet extends HttpServlet {
   }
 
   private boolean authenticated(String username, String password) throws SQLException {
+    // Use PreparedStatement to prevent injection in authentication filter (flaw 1)
     try (PreparedStatement stmt = database.prepareStatement(AUTH_QUERY)) {
       stmt.setString(1, username);
       stmt.setString(2, password);
