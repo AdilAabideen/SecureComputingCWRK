@@ -1,0 +1,11 @@
+gradle/
+.git/
+*.bat
+
+*.gradle
+
+*.sqlite3
+
+gradlew
+
+
