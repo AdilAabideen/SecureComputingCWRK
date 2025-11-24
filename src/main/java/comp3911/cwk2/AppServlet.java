@@ -7,7 +7,6 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -28,7 +27,8 @@ import freemarker.template.TemplateExceptionHandler;
 public class AppServlet extends HttpServlet {
 
   private static final String CONNECTION_URL = "jdbc:sqlite:db.sqlite3";
-  private static final String AUTH_QUERY = "select * from user where username='%s' and password='%s'";
+  // Mitigation for authentication SQL injection: parameterised credentials lookup
+  private static final String AUTH_QUERY = "select * from user where username=? and password=?";
   // Mitigation for flaw 2: Patient search SQL injection - parameterised surname lookup
   private static final String SEARCH_QUERY = "select * from patient where surname=? collate nocase";
 
@@ -109,9 +109,10 @@ public class AppServlet extends HttpServlet {
   }
 
   private boolean authenticated(String username, String password) throws SQLException {
-    String query = String.format(AUTH_QUERY, username, password);
-    try (Statement stmt = database.createStatement()) {
-      ResultSet results = stmt.executeQuery(query);
+    try (PreparedStatement stmt = database.prepareStatement(AUTH_QUERY)) {
+      stmt.setString(1, username);
+      stmt.setString(2, password);
+      ResultSet results = stmt.executeQuery();
       return results.next();
     }
   }
