@@ -27,7 +27,7 @@ import freemarker.template.TemplateExceptionHandler;
 public class AppServlet extends HttpServlet {
 
   private static final String CONNECTION_URL = "jdbc:sqlite:db.sqlite3";
-  // Mitigation for authentication SQL injection: parameterised credentials lookup
+  // Mitigation for flaw 1: Authentication SQL injection - parameterised credentials lookup
   private static final String AUTH_QUERY = "select * from user where username=? and password=?";
   // Mitigation for flaw 2: Patient search SQL injection - parameterised surname lookup
   private static final String SEARCH_QUERY = "select * from patient where surname=? collate nocase";
