@@ -23,12 +23,16 @@ import freemarker.template.Template;
 import freemarker.template.TemplateException;
 import freemarker.template.TemplateExceptionHandler;
 
+import org.mindrot.jbcrypt.BCrypt;
+
+
 @SuppressWarnings("serial")
 public class AppServlet extends HttpServlet {
 
   private static final String CONNECTION_URL = "jdbc:sqlite:db.sqlite3";
-  // Mitigation for flaw 1: Authentication SQL injection - parameterised credentials lookup
-  private static final String AUTH_QUERY = "select * from user where username=? and password=?";
+  // Mitigation for flaw 1: Authentication SQL injection - parameterised credentials lookup using ? 
+  // Mitigation for flaw 4 : search using Username only not password
+  private static final String AUTH_QUERY = "select * from user where username=?";
   // Mitigation for flaw 2: Patient search SQL injection - parameterised surname lookup
   private static final String SEARCH_QUERY = "select * from patient where surname=? collate nocase";
 
@@ -48,6 +52,7 @@ public class AppServlet extends HttpServlet {
       fm.setTemplateExceptionHandler(TemplateExceptionHandler.HTML_DEBUG_HANDLER);
       fm.setLogTemplateExceptions(false);
       fm.setWrapUncheckedExceptions(true);
+
       // Mitigation for flaw 3: stored XSS - enable HTML output format and auto escaping
       fm.setOutputFormat(HTMLOutputFormat.INSTANCE);
       fm.setAutoEscapingPolicy(Configuration.ENABLE_IF_SUPPORTED_AUTO_ESCAPING_POLICY);
@@ -112,9 +117,13 @@ public class AppServlet extends HttpServlet {
     // Use PreparedStatement to prevent injection in authentication filter (flaw 1)
     try (PreparedStatement stmt = database.prepareStatement(AUTH_QUERY)) {
       stmt.setString(1, username);
-      stmt.setString(2, password);
       ResultSet results = stmt.executeQuery();
-      return results.next();
+      if (!results.next()){
+        return false;
+      }
+      // mitigation for flaw 4 : Use BCrypt to check hash between passwords
+      String storedHash = results.getString(4);
+      return BCrypt.checkpw(password, storedHash);
     }
   }
 
@@ -137,4 +146,5 @@ public class AppServlet extends HttpServlet {
     }
     return records;
   }
+
 }
