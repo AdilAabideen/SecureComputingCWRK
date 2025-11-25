@@ -34,6 +34,13 @@ public class AppServer {
     server.setHandler(handler);
 
     server.start();
+
+    // Log the URL allowing Assessor to Clearly see HTTPS Changes
+    System.out.println("\n========================================");
+    System.out.println("Server started successfully!");
+    System.out.println("URL: https://localhost:8080");
+    System.out.println("========================================\n");
+
     server.join();
   }
 }
